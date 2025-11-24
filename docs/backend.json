@@ -1,0 +1,184 @@
+{
+  "entities": {
+    "Vote": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Vote",
+      "type": "object",
+      "description": "Represents a single vote cast in a poll.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Vote entity."
+        },
+        "pollId": {
+          "type": "string",
+          "description": "Reference to the Poll this vote belongs to. (Relationship: Poll 1:N Vote)"
+        },
+        "voterId": {
+          "type": "string",
+          "description": "Reference to the Voter who cast this vote. (Relationship: Voter 1:N Vote)"
+        },
+        "voteOption": {
+          "type": "string",
+          "description": "The option selected by the voter."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "The date and time the vote was cast.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "pollId",
+        "voterId",
+        "voteOption",
+        "timestamp"
+      ]
+    },
+    "Poll": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Poll",
+      "type": "object",
+      "description": "Represents a voting poll with multiple options.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Poll entity."
+        },
+        "title": {
+          "type": "string",
+          "description": "The title of the poll."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of the poll."
+        },
+        "options": {
+          "type": "array",
+          "description": "Available options for voting.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "startDate": {
+          "type": "string",
+          "description": "The date and time the poll starts.",
+          "format": "date-time"
+        },
+        "endDate": {
+          "type": "string",
+          "description": "The date and time the poll ends.",
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "The UID of the user who created the poll."
+        },
+        "resultsVisibility": {
+          "type": "string",
+          "description": "Controls when poll results are visible.",
+          "enum": [
+            "always",
+            "after_vote",
+            "after_end"
+          ]
+        },
+        "visibility": {
+          "type": "string",
+          "description": "Controls who can see and vote on the poll.",
+          "enum": [
+            "public",
+            "unlisted",
+            "restricted"
+          ]
+        },
+        "allowedVoters": {
+          "type": "array",
+          "description": "List of email addresses allowed to vote in a restricted poll.",
+          "items": {
+            "type": "string",
+            "format": "email"
+          }
+        },
+        "isAnonymous": {
+          "type": "boolean",
+          "description": "If true, the votes are anonymous and the voter's identity is not stored."
+        }
+      },
+      "required": [
+        "title",
+        "options",
+        "startDate",
+        "endDate",
+        "createdBy",
+        "resultsVisibility",
+        "visibility"
+      ]
+    },
+    "Voter": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Voter",
+      "type": "object",
+      "description": "Represents a voter who participates in polls. Stores information to prevent duplicate voting.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Voter entity, typically the user's UID."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "The voter's full name."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "The voter's phone number."
+        },
+        "email": {
+          "type": "string",
+          "description": "The voter's email address.",
+          "format": "email"
+        },
+        "role": {
+          "type": "string",
+          "description": "The user's role, e.g., 'user' or 'admin'.",
+          "enum": [
+            "user",
+            "admin"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "fullName",
+        "email",
+        "role"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "/voters/{voterId}": {
+      "schema": {
+        "$ref": "#/backend/entities/Voter"
+      },
+      "description": "Stores user information, including their role."
+    },
+    "/polls/{pollId}": {
+      "schema": {
+        "$ref": "#/backend/entities/Poll"
+      },
+      "description": "Stores poll information. Read-only for all signed-in users, writable by creators and admins."
+    },
+    "/polls/{pollId}/votes/{voteId}": {
+      "schema": {
+        "$ref": "#/backend/entities/Vote"
+      },
+      "description": "Stores individual votes. Writable once per user per poll."
+    }
+  }
+}

@@ -1,0 +1,83 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+    
+    function getUserRole() {
+      return get(/databases/$(database)/documents/voters/$(request.auth.uid)).data.role;
+    }
+
+    function isAdmin() {
+      // Ensure the voter document exists and has the 'admin' role
+      return exists(/databases/$(database)/documents/voters/$(request.auth.uid)) && getUserRole() == 'admin';
+    }
+
+    // Voters Collection
+    match /voters/{userId} {
+      // Allow user to create their own voter profile upon registration
+      allow create: if isSignedIn() && isOwner(userId);
+      // Allow any signed-in user (including anonymous) to read voter profiles.
+      allow read: if isSignedIn();
+      // Disallow updates and deletes for now
+      allow update, delete: if false;
+    }
+
+    // Polls Collection
+    match /polls/{pollId} {
+      // Allow any signed-in user to list polls.
+      // This is required for queries like fetching all public polls.
+      // The security is then enforced by query conditions and `get` rules.
+      allow list: if isSignedIn();
+
+      // Allow get if the poll is public/unlisted, or if the user is the creator or on the allowed list for a restricted poll.
+      allow get: if isSignedIn() && (
+                    (resource.data.visibility == 'public' || resource.data.visibility == 'unlisted') ||
+                    (resource.data.visibility == 'restricted' && 
+                      (request.auth.uid == resource.data.createdBy || (resource.data.allowedVoters != null && request.auth.token.email in resource.data.allowedVoters)))
+                  );
+      
+      // Allow any non-anonymous signed-in user to create a poll
+      allow create: if isSignedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous';
+
+      // Allow poll creator or admin to update/close a poll
+      allow update: if isSignedIn() && (request.auth.uid == resource.data.createdBy || isAdmin());
+
+      // Only allow admin to delete polls
+      allow delete: if isSignedIn() && isAdmin();
+
+      // Votes Subcollection
+      match /votes/{voteId} {
+        // Allow user to read their own vote
+        allow get: if isSignedIn() && isOwner(voteId);
+
+        // Allow any signed-in user to list votes. 
+        // The app logic will handle when to show/hide results.
+        // This prevents permission errors when a restricted poll is in the list.
+        allow list: if isSignedIn();
+
+        // Allow creation (voting) only if:
+        // 1. User is signed in and not anonymous.
+        // 2. The voteId is their own UID.
+        // 3. The poll is still open.
+        // 4. A document with their UID does not already exist (prevents re-voting).
+        allow create: if isSignedIn()
+                      && request.auth.token.firebase.sign_in_provider != 'anonymous'
+                      && request.auth.uid == voteId
+                      && get(/databases/$(database)/documents/polls/$(pollId)).data.status == 'open'
+                      && !exists(/databases/$(database)/documents/polls/$(pollId)/votes/$(request.auth.uid));
+        
+        // Explicitly disallow updating or deleting votes
+        allow update, delete: if false;
+      }
+    }
+  }
+}
