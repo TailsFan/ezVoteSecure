@@ -1,11 +1,10 @@
 
 
 export const firebaseConfig = {
-  apiKey: "AIzaSyB_vcDsJmrsaEARzK31uU-Y-vQ0REyXVmo",
-  authDomain: "studio-8494611282-385c0.firebaseapp.com",
-  projectId: "studio-8494611282-385c0",
-  storageBucket: "studio-8494611282-385c0.firebasestorage.app",
-  messagingSenderId: "893169284250",
-  appId: "1:893169284250:web:957d4e2d3c3896d9d1db23"
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID
 };
-
